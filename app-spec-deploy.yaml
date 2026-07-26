@@ -39,6 +39,9 @@ spec:
 
     routes:
     - path: /api
+      # Express mounts its routers at /api/*, so the prefix must survive
+      # the hop. Stripped, /api/dashboard arrives as /dashboard and 404s.
+      preserve_path_prefix: true
 
   # Frontend Static Site
   static_sites:

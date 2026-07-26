@@ -78,8 +78,13 @@ app.use(rateLimiter);
 // ROUTES
 // ============================================
 
-// Health check
-app.get('/health', (_req: Request, res: Response) => {
+// Health check.
+//
+// Mounted at both paths deliberately. `/health` is what the platform's own
+// liveness probe hits, going straight to the container. `/api/health` is what
+// reaches us from outside, because the router forwards `/api/*` here with the
+// prefix intact — without this alias, that URL would 404.
+const healthCheck = (_req: Request, res: Response) => {
   res.status(200).json({
     status: 'healthy',
     timestamp: new Date().toISOString(),
@@ -87,7 +92,10 @@ app.get('/health', (_req: Request, res: Response) => {
     environment: process.env.NODE_ENV,
     version: '2.0.0',
   });
-});
+};
+
+app.get('/health', healthCheck);
+app.get('/api/health', healthCheck);
 
 // API routes
 app.use('/api/auth', authRoutes);
