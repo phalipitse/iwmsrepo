@@ -73,10 +73,28 @@ td{padding:9px 6px;border-bottom:1px solid #EFE9DA}tr:last-child td{border-botto
 footer{color:var(--dim);font-size:10.5px;margin-top:22px;text-align:center;line-height:1.7}
 @media(max-width:900px){.wrap{grid-template-columns:1fr}.grid{grid-template-columns:repeat(2,1fr)}
  .row{grid-template-columns:1fr}main{padding:18px}}
+.modal{position:fixed;inset:0;background:rgba(16,36,46,.66);display:none;place-items:center;padding:20px;z-index:50}
+.modal.open{display:grid}
+.modal-card{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:24px;max-width:430px;width:100%;text-align:left;position:relative}
+.modal-card h3{font-size:17px;margin-bottom:6px;color:var(--ink)}
+.modal-card p{font-size:12.5px;color:var(--dim);line-height:1.6;margin-bottom:16px}
+.mail-row{display:flex;gap:8px;align-items:stretch;margin-bottom:14px}
+.mail-val{flex:1;background:var(--paper);border:1px solid var(--line);border-radius:9px;padding:11px 13px;
+ font-size:13.5px;font-weight:600;color:var(--ink);user-select:all;overflow-wrap:anywhere;display:flex;align-items:center}
+.copy-btn{background:var(--acc2);color:#fff;border:none;border-radius:9px;padding:0 16px;font-size:12.5px;
+ font-weight:600;cursor:pointer;white-space:nowrap;font-family:inherit}
+.copy-btn:hover{filter:brightness(1.08)}
+.copy-btn.done{background:var(--gold)}
+.modal-actions{display:flex;gap:10px;flex-wrap:wrap}
+.modal-actions .btn{flex:1;text-align:center}
+.btn-ghost{background:transparent;color:var(--dim);border:1px solid var(--line);border-radius:9px;padding:11px 22px;
+ font-size:13px;font-weight:600;font-family:inherit;cursor:pointer}
+.modal-x{position:absolute;top:10px;right:13px;background:none;border:none;font-size:22px;line-height:1;
+ color:var(--dim);cursor:pointer;font-family:inherit;padding:2px 6px}
 </style>
 </head>
 <body>
-<div class="demo-flag">ZaniQ IWMS — <b>INTERACTIVE DEMO</b> · A fictional institution with illustrative data. Click through the modules on the left. · <a href="#contact">Book a demo</a></div>
+<div class="demo-flag">ZaniQ IWMS — <b>INTERACTIVE DEMO</b> · A fictional institution with illustrative data. Click through the modules on the left. · <a href="#contact" id="bookDemoTop">Book a demo</a></div>
 <div class="wrap">
 <aside>
   <div class="logo">Zani<span>Q</span></div>
@@ -404,6 +422,23 @@ footer{color:var(--dim);font-size:10.5px;margin-top:22px;text-align:center;line-
 </footer>
 </main>
 </div>
+
+<div class="modal" id="demoModal" role="dialog" aria-modal="true" aria-labelledby="demoModalTitle">
+  <div class="modal-card">
+    <button class="modal-x" id="demoModalClose" type="button" aria-label="Close">&times;</button>
+    <h3 id="demoModalTitle">Book a demo</h3>
+    <p>Email us and we'll arrange a walkthrough against your own campus structure, systems and reporting obligations. We reply within one working day.</p>
+    <div class="mail-row">
+      <span class="mail-val" id="demoEmail"></span>
+      <button class="copy-btn" id="copyEmail" type="button">Copy</button>
+    </div>
+    <div class="modal-actions">
+      <a class="btn" id="demoMailto" href="#">Open mail app</a>
+      <button class="btn-ghost" id="demoModalDone" type="button">Close</button>
+    </div>
+  </div>
+</div>
+
 <script>
 const T={dash:['Estate Dashboard','Live overview · three campuses'],
  maint:['Maintenance','Work orders, assets and contractor dispatch'],
@@ -424,13 +459,66 @@ nav.addEventListener('click',e=>{
   window.scrollTo({top:0,behavior:'smooth'});
 });
 
-// Book a Demo button handler (bypasses Cloudflare email protection)
-document.getElementById('bookDemoBtn').addEventListener('click',function(e){
-  e.preventDefault();
-  const email='pitsephali'+'@'+'gmail.com';
-  const subject='ZaniQ%20IWMS%20demo';
-  window.location.href='mailto:'+email+'?subject='+subject;
-});
+// Book a Demo — opens an in-page panel. Both entry points (top banner and the
+// bottom CTA) land here. The href on each is the no-JS fallback.
+// Email is assembled at runtime so Cloudflare's email obfuscation leaves it alone.
+(function(){
+  var email='pitsephali'+'@'+'gmail.com';
+  var subject='ZaniQ%20IWMS%20demo';
+  var modal=document.getElementById('demoModal');
+  var emailEl=document.getElementById('demoEmail');
+  var copyBtn=document.getElementById('copyEmail');
+  var lastFocus=null;
+
+  emailEl.textContent=email;
+  document.getElementById('demoMailto').href='mailto:'+email+'?subject='+subject;
+
+  function openModal(e){
+    if(e)e.preventDefault();
+    lastFocus=document.activeElement;
+    modal.classList.add('open');
+    copyBtn.focus();
+  }
+  function closeModal(){
+    modal.classList.remove('open');
+    resetBtn();
+    if(lastFocus&&lastFocus.focus)lastFocus.focus();
+  }
+  function resetBtn(){copyBtn.textContent='Copy';copyBtn.classList.remove('done');}
+
+  ['bookDemoBtn','bookDemoTop'].forEach(function(id){
+    var el=document.getElementById(id);
+    if(el)el.addEventListener('click',openModal);
+  });
+  document.getElementById('demoModalClose').addEventListener('click',closeModal);
+  document.getElementById('demoModalDone').addEventListener('click',closeModal);
+  modal.addEventListener('click',function(e){if(e.target===modal)closeModal();});
+  document.addEventListener('keydown',function(e){
+    if(e.key==='Escape'&&modal.classList.contains('open'))closeModal();
+  });
+
+  copyBtn.addEventListener('click',function(){
+    function done(){
+      copyBtn.textContent='Copied';
+      copyBtn.classList.add('done');
+      setTimeout(resetBtn,2000);
+    }
+    function selectFallback(){
+      var r=document.createRange();
+      r.selectNodeContents(emailEl);
+      var s=window.getSelection();
+      s.removeAllRanges();
+      s.addRange(r);
+      try{document.execCommand('copy');done();}
+      catch(err){copyBtn.textContent='Press Ctrl+C';}
+    }
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(email).then(done,selectFallback);
+    }else{
+      selectFallback();
+    }
+  });
+})();
 </script>
 </body>
 </html>
